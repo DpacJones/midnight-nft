@@ -177,6 +177,55 @@ describe("MIP-A: H1 — single bound presentation (no mix-and-match)", () => {
     expect(toHex(n1)).toBe(toHex(n1b));
     expect(toHex(n1)).not.toBe(toHex(n2));
   });
+
+  // MIP v3 requires a published conformance vector for the nullifier derivation (spec section
+  // 10). provePresentation calls the exported pure circuit, so this test is the guard that a
+  // published vector can never drift from the value a real presentation emits.
+  it("the exported presentationNullifier pure circuit reproduces what provePresentation emits", () => {
+    const sim = newSim();
+    const cm = sim.commitmentFor(alice);
+    sim.issue(cm);
+    const emitted = sim.provePresentationAs(alice, CHALLENGE);
+    const standalone = pureCircuits.presentationNullifier(
+      cm,
+      alice.holderSecret,
+      CHALLENGE,
+    );
+    expect(toHex(standalone)).toBe(toHex(emitted));
+  });
+
+  it("the nullifier derivation binds each of its inputs", () => {
+    const sim = newSim();
+    const cm = sim.commitmentFor(alice);
+    const other = sim.commitmentFor(bob);
+    const base = toHex(
+      pureCircuits.presentationNullifier(cm, alice.holderSecret, CHALLENGE),
+    );
+    // a different credential, a different holder secret, or a different challenge each move it
+    expect(
+      toHex(
+        pureCircuits.presentationNullifier(
+          other,
+          alice.holderSecret,
+          CHALLENGE,
+        ),
+      ),
+    ).not.toBe(base);
+    expect(
+      toHex(
+        pureCircuits.presentationNullifier(cm, bob.holderSecret, CHALLENGE),
+      ),
+    ).not.toBe(base);
+    expect(
+      toHex(
+        pureCircuits.presentationNullifier(
+          cm,
+          alice.holderSecret,
+          strBytes("other-challenge"),
+        ),
+      ),
+    ).not.toBe(base);
+  });
 });
 
 describe("MIP-A: H2 — revoke index bound to the proven predecessor path", () => {
@@ -212,9 +261,7 @@ describe("MIP-A: H2 — revoke index bound to the proven predecessor path", () =
     expect(() => sim.revoke(2700n)).not.toThrow();
     // And a forged WRONG index for that same high-index predecessor still reverts (the path
     // fetched for index 2 has leaf != revLeafHash(2500,3000)).
-    expect(() =>
-      sim.revokeForged(issuer, 2800n, 2700n, 3000n, 2n),
-    ).toThrow();
+    expect(() => sim.revokeForged(issuer, 2800n, 2700n, 3000n, 2n)).toThrow();
     // sentinel(1) + 5 successful revokes (1000,2000,3000,2500,2700); the forged one reverted.
     expect(sim.revokedCount()).toBe(6n);
   });
