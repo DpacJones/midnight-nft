@@ -27,6 +27,21 @@ License: Apache-2.0
  limitations under the License.
 -->
 
+> **Snapshot, superseded. Do not cite this file as normative.**
+>
+> This is the 2026-06-25 draft. The live document is
+> [midnightntwrk/midnight-improvement-proposals PR #214](https://github.com/midnightntwrk/midnight-improvement-proposals/pull/214),
+> which has since been retitled **"Private Credential Registry and Soulbound Profile"** and
+> substantially rewritten: the cryptographic suite is now specified in SHA-256 and explicit
+> byte encodings rather than in Compact source, the Compact construction has moved to a
+> non-normative Implementation section, revocation state is specified behaviourally rather
+> than by mandating one tree shape, and verifier obligations are now normative.
+>
+> The contract in this directory is unaffected by the rewrite. Its five base-suite domain
+> tags (`mipa:ns:v1`, `mipa:issuer:pk:v1`, `mipa:holder:pk:v1`, `mipa:revleaf:v1`,
+> `mipa:present:v1`) are exactly those the current draft closes, with the two profile tags
+> correctly outside that set in the extensible profile registry.
+
 ## Abstract
 
 This MIP specifies a minimal on-chain primitive for a **soulbound credential**: an attestation bound to a holder with no non-issuer interface to move it. An issuer deploys one contract instance **per credential class**; the contract stores **holder-built hiding commitments** in a Merkle tree and revoked handles in an Indexed Merkle Tree, gated by a **secret-derived issuer authority**. The holder builds the commitment off-chain from their key, a control secret, a per-credential nonce, and a revocation handle, and hands the issuer only the opaque commitment — so the issuer cannot impersonate the holder. A single presentation circuit proves, over **one** opening, that the credential is issued and not revoked (and, for the wallet profile, that the holder controls the committed key), returning a challenge-bound nullifier. The commitment suite is **normative** so independent implementations interoperate. The presentation/disclosure proof composition and recovery are scoped to companion MIPs.
